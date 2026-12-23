@@ -73,7 +73,13 @@ pub fn page(state: &AppState, view: &RootView, cx: &mut Context<RootView>) -> gp
     // `v_virtual_list` is itself a scroll container and collapses to zero
     // height when nested inside another scrollable element.
     let body_wrap = if state.data.page == "local" {
-        div().flex_1().min_h(px(0.)).px_6().pb_6().child(body)
+        div()
+            .id("page-local")
+            .flex_1()
+            .min_h(px(0.))
+            .px_6()
+            .pb_6()
+            .child(body)
     } else {
         div()
             .id("page-scroll")
