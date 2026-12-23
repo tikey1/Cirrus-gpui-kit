@@ -10,6 +10,7 @@ nav.library = Library
 nav.cloud = Cloud Drive
 nav.history = Recently Played
 nav.lyrics = Lyrics
+nav.local = Local Music
 nav.settings = Settings
 nav.login = Sign in
 
@@ -88,6 +89,20 @@ loading.charts = Loading charts…
 
 cloud.empty = Your cloud drive is empty
 history.empty = No play history yet
+
+local.title = Local Music
+local.playall = Play All
+local.scan = Scan Now
+local.scanning = Scanning local music…
+local.empty = No local music found
+local.empty_hint = Add a music folder in Settings, or tap “Scan Now”
+local.limit_hit = File limit reached, scan stopped
+local.enqueue = Add to queue
+local.settings.title = Local Music
+local.settings.add = Add Folder
+local.settings.remove = Remove
+local.settings.path_hint = Enter a music folder path…
+local.settings.dirs_empty = No music folders yet
 
 state.loading = Loading…
 state.nothing = Nothing playing

@@ -98,7 +98,7 @@ impl AssetCache {
         if url.is_empty() {
             return String::new();
         }
-        let name = Self::name_for(&self, &url, size);
+        let name = Self::name_for(self, &url, size);
         if name.is_empty() || self.is_ready(&name) {
             return name;
         }

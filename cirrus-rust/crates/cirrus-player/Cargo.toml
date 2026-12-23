@@ -10,9 +10,21 @@ license.workspace = true
 default = ["rodio"]
 # `--no-default-features` builds a player that keeps time but produces no sound,
 # which is useful on machines without an audio endpoint (CI, RDP, headless VMs).
-rodio = ["dep:rodio"]
+rodio = ["dep:rodio", "dep:symphonia"]
 
 [dependencies]
+# Direct dependency for `probe_duration_ms` (local-file container metadata).
+# Version already in Cargo.lock via rodio; zero new packages. Optional so that
+# `--no-default-features` builds keep symphonia out of the dependency tree and
+# the probe compiles to a constant `0`.
+symphonia = { version = "0.5", optional = true, default-features = false, features = [
+    "mp3",
+    "flac",
+    "wav",
+    "vorbis",
+    "aac",
+    "isomp4",
+] }
 rodio = { version = "0.19", optional = true, default-features = false, features = [
     # mp3 / flac / wav / vorbis come with symphonia's default set;
     # aac + isomp4 cover the m4a tracks NetEase sometimes returns.

@@ -162,7 +162,7 @@ cargo build --bin cirrus_gpui_kit --release
 
 ### 本地数据
 
-`%LOCALAPPDATA%\Cirrus\`：`session.json`（cookie）、`settings.json`、`cirrus.log`（P0 stderr）、`Cache\audio\<trackId>-<level>.<ext>`。不再依赖外部 `ui/` 目录。
+`%LOCALAPPDATA%\Cirrus\`：`session.json`（cookie）、`settings.json`、`cirrus.log`（P0 stderr）、`Cache\audio\<trackId>-<level>.<ext>`、`Cache\local_library.json`（本地歌曲扫描缓存，Q-L4）。不再依赖外部 `ui/` 目录。
 
 ---
 
@@ -180,6 +180,7 @@ cargo build --bin cirrus_gpui_kit --release
 | `MediaPlayer`（WMF） | rodio 下载缓存播放 | rodio + symphonia（不变） |
 | `DispatcherQueue.TryEnqueue` | `Window::invoke` 同步 marshal | 双 `async_channel` + `cx.spawn` 前台泵 |
 | `x:Uid` + `.resw` | `.uix` `{{ $t() }}` + `.lang` | `include_str!("../lang/*.lang")` + `I18n::get` |
+| —（上游无本地歌曲功能） | — | **本地歌曲扫描与播放**（增量，无上游对照）：`cirrus-app/src/local_library.rs` 手写递归扫描（mp3/flac/m4a/aac/wav/ogg、隐藏/系统目录排除、20000 上限熔断）、FNV-1a「目录清单 + 文件 mtime」摘要缓存、单破折号文件名解析、`Player::probe_duration_ms` symphonia 容器时长探针、侧栏第 9 项「本地音乐」（`views/local.rs` + `v_virtual_list`）、设置页「本地音乐」分区、`QueueKind::{Online, Local}` 清队换源（Q-L5） |
 | `BitmapImage` + `HttpClient` 拉封面 | `ui_asset_register_blob` | `AssetCache` 后台 `ureq` 下载 → `UiMessage::CoverReady` → `img(ImageSource)` |
 | 二维码 SVG | `qrcode` svg + 资产表 | `qrcode` PNG + `image` 编码 → `UiMessage::QrPng` → `img(ImageSource)` |
 | 窗口 `ExtendsContentIntoTitleBar` | `<window frameless="true">` + `<TitleBar/>` | 自绘 `RootView::title_bar` + `.min_w(900.) .min_h(600.)` |
@@ -196,7 +197,9 @@ cargo build --bin cirrus_gpui_kit --release
 
 **播放**：播放队列、上一首/下一首、顺序 / 列表循环 / 单曲循环 / 随机、播放/暂停、进度拖拽、音量、7 档音质、LRC 原文+翻译歌词与抽屉高亮、队列抽屉行点击 `Command::PlayId` 点播。
 
-**界面**：Fluent 2 深浅色主题（强调色 `#5B7CFA`，仅定义在 `themes/fluent-*.json`）、侧栏 232/64 折叠、悬浮播放条、Toast、中英文语言包（77 键一一对应）。
+**本地歌曲**（增量 PRD-LOCAL）：默认目录 `%USERPROFILE%\Music` 自动扫描、设置页增删音乐目录并重扫、本地音乐页按标题/歌手/时长浏览（`v_virtual_list` 虚拟列表）、单曲播放 / 全部播放 / 行尾「入队」、后台线程扫描不阻塞 UI、启动时按 FNV-1a 摘要恢复缓存（无 watcher，Q-L1）、时长探针失败回退 `--:--` 并禁用拖拽、本地来源置灰收藏/音质（UI + Core 双保险）、扫描上限 20000 熔断提示。
+
+**界面**：Fluent 2 深浅色主题（强调色 `#5B7CFA`，仅定义在 `themes/fluent-*.json`）、侧栏 232/64 折叠、悬浮播放条、Toast、中英文语言包（91 键一一对应，含本地音乐 14 键）。
 
 **刻意未做 / 差异**：
 
@@ -212,8 +215,9 @@ cargo build --bin cirrus_gpui_kit --release
 
 1. **P0 集成自验**：成员互查闸门全部关闭 → 一次性推送 `tikey1/Cirrus-gpui-kit` → 触发 GitHub Actions，按真实报错收敛 `cirrus-ui` 的 API 细节并确认 artifact `cirrus-gpui-kit-windows-x64`。
 2. **P1 功能补齐**：媒体键 `WM_HOTKEY` 兜底、Scrobble（Last.fm / 网易云）、日志落盘、单实例保护、系统 Accent 动态跟随。
-3. **P2 体验与平台**：逐字歌词（yrc）、私人电台 / 云盘上传 / 歌单编辑 / 评论、macOS / Linux 跨平台验证。
-4. **工程化**：单测覆盖率提升、UI 截图/布局回归、主题 token 随 gpui-kit 版本同步。
+3. **P1 本地歌曲增强**：`lofty` ID3/FLAC 元数据（标题/歌手/专辑/精确时长）、专辑/歌手分组视图、本地列表过滤搜索、内嵌封面、本地 `.lrc` 歌词、本地与在线混合队列（`QueueItem` 枚举升级）。
+4. **P2 体验与平台**：逐字歌词（yrc）、私人电台 / 云盘上传 / 歌单编辑 / 评论、播放统计 / 本地歌单 / M3U 导入、macOS / Linux 跨平台验证。
+5. **工程化**：单测覆盖率提升、UI 截图/布局回归、主题 token 随 gpui-kit 版本同步。
 
 ---
 

@@ -23,6 +23,7 @@ use crate::views::common::{
     album_grid, artist_grid, cover_box, icon_button, placeholder_line, playlist_grid,
     section_header, track_row, user_grid,
 };
+use crate::views::local::{local_settings_section, local_view};
 
 const SEARCH_TABS: &[(&str, &str)] = &[
     ("song", "tab.song"),
@@ -63,7 +64,8 @@ pub fn page(state: &AppState, view: &RootView, cx: &mut Context<RootView>) -> gp
         "cloud" => cloud_page(state, cx),
         "history" => history_page(state, cx),
         "detail" => detail_page(state, cx),
-        "settings" => settings_page(state, cx),
+        "local" => local_view(state, cx),
+        "settings" => settings_page(state, view, cx),
         _ => foryou_page(state, cx),
     };
 
@@ -95,6 +97,7 @@ fn page_title(state: &AppState, cx: &Context<RootView>) -> gpui_kit::AnyElement 
         "cloud" => "nav.cloud",
         "history" => "nav.history",
         "detail" => "nav.library",
+        "local" => "nav.local",
         "settings" => "nav.settings",
         _ => "nav.foryou",
     };
@@ -419,7 +422,11 @@ fn detail_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyEle
     column.into_any_element()
 }
 
-fn settings_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyElement {
+fn settings_page(
+    state: &AppState,
+    view: &RootView,
+    cx: &mut Context<RootView>,
+) -> gpui_kit::AnyElement {
     let locale = &state.locale;
     let theme = cx.theme();
     let card = |title: &'static str| {
@@ -554,6 +561,9 @@ fn settings_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyE
             .child(card("settings.mode"))
             .child(repeats),
     );
+
+    // Local music (increment PRD-LOCAL): folders, add/remove, scan.
+    column = column.child(local_settings_section(state, view, cx));
 
     // Account.
     let mut account = div().flex().items_center().gap_3().child(

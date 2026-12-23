@@ -196,6 +196,65 @@ impl Player {
 }
 
 // ---------------------------------------------------------------------------
+// Local duration probe
+// ---------------------------------------------------------------------------
+
+/// Reads the container duration of a local audio file without playing it.
+///
+/// Uses symphonia's probe to open the container read-only (no Sink, no audio
+/// output) and converts `CodecParameters::n_frames` through the stream time
+/// base. Returns `0` whenever the file cannot be read, the format is
+/// unsupported, or the container exposes no frame count — callers must treat
+/// `0` as "unknown" and the UI shows `--:--` with seeking disabled (L-D1).
+///
+/// Thread-safe: the function owns no shared state and may be called from any
+/// worker thread.
+#[cfg(feature = "rodio")]
+pub fn probe_duration_ms(path: &std::path::Path) -> u64 {
+    use std::fs::File;
+
+    use symphonia::core::formats::{FormatOptions, FormatReader};
+    use symphonia::core::io::MediaSourceStream;
+    use symphonia::core::meta::MetadataOptions;
+    use symphonia::core::probe::Hint;
+
+    let Ok(file) = File::open(path) else {
+        return 0;
+    };
+    let mss = MediaSourceStream::new(Box::new(file), Default::default());
+    let mut hint = Hint::new();
+    if let Some(extension) = path.extension().and_then(|ext| ext.to_str()) {
+        hint.with_extension(extension);
+    }
+    let Ok(probed) = symphonia::default::get_probe().format(
+        &hint,
+        mss,
+        &FormatOptions::default(),
+        &MetadataOptions::default(),
+    ) else {
+        return 0;
+    };
+    let Some(track) = probed.format.default_track() else {
+        return 0;
+    };
+    let params = &track.codec_params;
+    match (params.n_frames, params.time_base) {
+        (Some(frames), Some(time_base)) => {
+            let time = time_base.calc_time(frames);
+            ((time.seconds as f64 + time.frac) * 1000.0).round() as u64
+        }
+        _ => 0,
+    }
+}
+
+/// Silent-backend build: no symphonia in the dependency tree, so the probe is
+/// a constant `0` and local durations render as `--:--`.
+#[cfg(not(feature = "rodio"))]
+pub fn probe_duration_ms(_path: &std::path::Path) -> u64 {
+    0
+}
+
+// ---------------------------------------------------------------------------
 // Backends
 // ---------------------------------------------------------------------------
 
@@ -312,15 +371,19 @@ mod backend {
                     on_event(Event::Stopped);
                 }
                 Ok(Command::Seek(ratio)) => {
+                    // Guard: with an unknown duration (local probe failure)
+                    // a seek would collapse the position to 0 (G4).
                     let total = status.duration_ms() as f64 / 1000.0;
-                    let target = Duration::from_secs_f64((ratio * total).max(0.0));
-                    if let Some(s) = &sink {
-                        let _ = s.try_seek(target);
+                    if total > 0.0 {
+                        let target = Duration::from_secs_f64((ratio * total).max(0.0));
+                        if let Some(s) = &sink {
+                            let _ = s.try_seek(target);
+                        }
+                        status
+                            .position_ms
+                            .store((target.as_secs_f64() * 1000.0) as u64, Ordering::Relaxed);
+                        last_tick = Instant::now();
                     }
-                    status
-                        .position_ms
-                        .store((target.as_secs_f64() * 1000.0) as u64, Ordering::Relaxed);
-                    last_tick = Instant::now();
                 }
                 Ok(Command::Volume(v)) => {
                     volume = v;
@@ -391,11 +454,14 @@ mod backend {
                     on_event(Event::Stopped);
                 }
                 Ok(Command::Seek(ratio)) => {
+                    // Same unknown-duration guard as the rodio backend.
                     let total = status.duration_ms() as f64;
-                    status
-                        .position_ms
-                        .store((ratio * total) as u64, Ordering::Relaxed);
-                    last_tick = Instant::now();
+                    if total > 0.0 {
+                        status
+                            .position_ms
+                            .store((ratio * total) as u64, Ordering::Relaxed);
+                        last_tick = Instant::now();
+                    }
                 }
                 Ok(Command::Volume(_)) => {}
                 Err(RecvTimeoutError::Timeout) => {}
@@ -426,6 +492,21 @@ mod tests {
     fn repeat_mode_cycles() {
         assert_eq!(RepeatMode::Sequential.next(), RepeatMode::RepeatAll);
         assert_eq!(RepeatMode::Shuffle.next(), RepeatMode::Sequential);
+    }
+
+    #[test]
+    fn probe_returns_zero_for_missing_or_invalid_files() {
+        use std::path::Path;
+
+        // Missing file, wrong format and directories must all degrade to 0
+        // instead of panicking (L-D1 fallback contract).
+        assert_eq!(probe_duration_ms(Path::new("definitely-missing.mp3")), 0);
+        let dir = std::env::temp_dir();
+        assert_eq!(probe_duration_ms(&dir), 0);
+        let text = std::env::temp_dir().join(format!("cirrus-probe-{}.txt", std::process::id()));
+        std::fs::write(&text, b"not audio").unwrap();
+        assert_eq!(probe_duration_ms(&text), 0);
+        let _ = std::fs::remove_file(&text);
     }
 
     #[test]

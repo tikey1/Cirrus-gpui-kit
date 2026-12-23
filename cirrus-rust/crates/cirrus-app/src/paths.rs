@@ -36,6 +36,11 @@ pub fn settings_file() -> PathBuf {
     data_dir().join("settings.json")
 }
 
+/// Persisted local-library scan cache (`{digest, dirs, tracks}`).
+pub fn local_library_file() -> PathBuf {
+    cache_dir().join("local_library.json")
+}
+
 pub fn log_file() -> PathBuf {
     data_dir().join("cirrus.log")
 }

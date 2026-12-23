@@ -10,7 +10,7 @@
 //!   plus an event callback that posts `CoreMessage::PlayerEvent`.
 //! * `Core` communicates with the view layer only via `UiPort::send(UiMessage)`.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
@@ -21,12 +21,22 @@ use serde::{Deserialize, Serialize};
 
 use crate::bridge::{CoreMessage, CoreTx, UiMessage, UiPort};
 use crate::command::Command;
+use crate::local_library::{self, LocalTrack, ScanResult};
 use crate::paths;
-use crate::state::{AppState, Detail, ProgressSnapshot, State};
+use crate::state::{AppState, Detail, ProgressSnapshot, QueueKind, ScanPhase, State};
 
 // ---------------------------------------------------------------------------
 // Settings
 // ---------------------------------------------------------------------------
+
+/// Default local music folders (`%USERPROFILE%\Music` on Windows,
+/// `$HOME/Music` elsewhere); used both for `Settings::default()` and as the
+/// serde fallback when an old `settings.json` lacks the field.
+pub fn default_local_dirs() -> Vec<PathBuf> {
+    let home = std::env::var_os("USERPROFILE").or_else(|| std::env::var_os("HOME"));
+    home.map(|root| vec![PathBuf::from(root).join("Music")])
+        .unwrap_or_default()
+}
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Settings {
@@ -35,6 +45,10 @@ pub struct Settings {
     pub repeat: String,
     pub volume: f32,
     pub locale: String,
+    /// Local music folders scanned by `local_library`; missing fields in an
+    /// old settings file fall back to the default Music directory.
+    #[serde(default = "default_local_dirs")]
+    pub local_dirs: Vec<PathBuf>,
 }
 
 impl Default for Settings {
@@ -45,6 +59,7 @@ impl Default for Settings {
             repeat: "sequential".into(),
             volume: 0.8,
             locale: "zh-CN".into(),
+            local_dirs: default_local_dirs(),
         }
     }
 }
@@ -164,6 +179,7 @@ impl Core {
             quality: self.settings.quality,
             repeat: self.settings.repeat.clone(),
             volume: self.settings.volume,
+            local_dirs: self.settings.local_dirs.clone(),
         }
     }
 
@@ -197,6 +213,9 @@ impl Core {
         if !self.state.ready_home {
             self.fetch_home();
         }
+        // Q-L1: no watcher — one startup job either restores the cached
+        // library or rescans; results arrive through `CoreTx::post(Apply)`.
+        self.bootstrap_local_library();
     }
 
     fn fetch_account(&mut self) {
@@ -597,11 +616,26 @@ impl Core {
     }
 
     fn toggle(&mut self) {
-        if self.state.current.is_none() && self.state.queue.is_empty() {
+        let local = self.state.queue_kind == QueueKind::Local;
+        let has_current = if local {
+            self.state.current_local.is_some()
+        } else {
+            self.state.current.is_some()
+        };
+        let has_queue = if local {
+            !self.state.local_queue.is_empty()
+        } else {
+            !self.state.queue.is_empty()
+        };
+        if !has_current && !has_queue {
             return;
         }
-        if self.state.current.is_none() {
-            self.play_at(0);
+        if !has_current {
+            if local {
+                self.play_local_at(0);
+            } else {
+                self.play_at(0);
+            }
             return;
         }
         if self.status.is_playing() {
@@ -614,7 +648,16 @@ impl Core {
         self.push_all();
     }
 
+    /// Dispatches auto/manual advance by queue source (Q-L5).
     fn advance(&mut self, step: i64, auto: bool) {
+        if self.state.queue_kind == QueueKind::Local {
+            self.advance_local(step, auto);
+        } else {
+            self.advance_online(step, auto);
+        }
+    }
+
+    fn advance_online(&mut self, step: i64, auto: bool) {
         if self.state.queue.is_empty() {
             return;
         }
@@ -650,7 +693,48 @@ impl Core {
         self.play_at(next as usize);
     }
 
+    fn advance_local(&mut self, step: i64, auto: bool) {
+        if self.state.local_queue.is_empty() {
+            return;
+        }
+        let len = self.state.local_queue.len() as i64;
+        let repeat = RepeatMode::parse(&self.settings.repeat);
+
+        if auto && repeat == RepeatMode::RepeatOne {
+            let index = self.state.local_index.max(0) as usize;
+            let track = self.state.local_queue[index].clone();
+            self.play_current_local(track);
+            return;
+        }
+
+        let mut next = if auto && repeat == RepeatMode::Shuffle {
+            pseudo_random(len)
+        } else {
+            let mut candidate = self.state.local_index + step;
+            if candidate >= len {
+                if auto && repeat == RepeatMode::Sequential {
+                    self.state.playing = false;
+                    self.push_all();
+                    return;
+                }
+                candidate = 0;
+            }
+            if candidate < 0 {
+                candidate = len - 1;
+            }
+            candidate
+        };
+        if next < 0 || next >= len {
+            next = 0;
+        }
+        self.play_local_at(next as usize);
+    }
+
     fn toggle_like(&mut self) {
+        if self.state.queue_kind == QueueKind::Local {
+            self.toast("本地歌曲不支持收藏");
+            return;
+        }
         let Some(track) = self.state.current.clone() else {
             return;
         };
@@ -681,6 +765,179 @@ impl Core {
                 }
             },
         );
+    }
+
+    // -- local library (increment PRD-LOCAL) --------------------------------
+
+    /// Startup restore: mark the scan running, then hand the whole
+    /// digest → cache-hit/read / miss/rescan job to an OS thread (Q-L1).
+    /// The foreground never blocks and the thread never touches `Core`.
+    pub fn bootstrap_local_library(&mut self) {
+        self.state.scan_phase = ScanPhase::Running;
+        self.push_all();
+        self.start_scan_job();
+    }
+
+    /// Manual "Scan Now": identical to the startup job.
+    fn scan_local(&mut self) {
+        self.state.scan_phase = ScanPhase::Running;
+        self.push_all();
+        self.start_scan_job();
+    }
+
+    /// Spawns `scan_or_restore_job` on an OS thread with plain data only;
+    /// results come back through `CoreTx::post(CoreMessage::Apply)`.
+    fn start_scan_job(&mut self) {
+        let tx = self.tx.clone();
+        let dirs = self.settings.local_dirs.clone();
+        let cache = paths::local_library_file();
+        std::thread::Builder::new()
+            .name("cirrus-scan".into())
+            .spawn(move || {
+                let result =
+                    local_library::scan_or_restore(&dirs, local_library::SCAN_LIMIT, &cache);
+                tx.post(CoreMessage::Apply(Box::new(move |core: &mut Core| {
+                    core.apply_scan(result);
+                })));
+            })
+            .ok();
+    }
+
+    /// Foreground application of a finished scan/restore job.
+    fn apply_scan(&mut self, result: ScanResult) {
+        self.state.local_tracks = result.tracks;
+        self.state.scan_count = result.scanned_files;
+        self.state.local_digest = result.digest;
+        self.state.scan_phase = if result.limit_hit {
+            ScanPhase::LimitHit
+        } else {
+            ScanPhase::Idle
+        };
+        self.push_all();
+    }
+
+    /// Plays `local_tracks[index]`, clearing the online queue on a source
+    /// switch (Q-L5). Out-of-bounds indexes are ignored.
+    fn play_local(&mut self, index: usize) {
+        let Some(track) = self.state.local_tracks.get(index).cloned() else {
+            return;
+        };
+        if self.state.queue_kind != QueueKind::Local {
+            self.state.queue_kind = QueueKind::Local;
+            self.state.local_queue = self.state.local_tracks.clone();
+            self.state.local_index = -1;
+            self.state.current_local = None;
+        } else if self.state.local_queue.is_empty() {
+            self.state.local_queue = self.state.local_tracks.clone();
+        }
+        // The queue may diverge from the browse list after enqueues; locate
+        // the requested track inside the active queue by its unique path.
+        let position = self
+            .state
+            .local_queue
+            .iter()
+            .position(|item| item.path == track.path)
+            .unwrap_or(0);
+        self.play_local_at(position);
+    }
+
+    /// Plays the whole browse list in order (also a source switch, Q-L5).
+    fn play_all_local(&mut self) {
+        if self.state.local_tracks.is_empty() {
+            return;
+        }
+        self.state.queue_kind = QueueKind::Local;
+        self.state.local_queue = self.state.local_tracks.clone();
+        self.play_local_at(0);
+    }
+
+    /// Appends `local_tracks[index]` to the local queue tail. Switching from
+    /// the online source replaces the queue with just this track and plays it.
+    fn enqueue_local(&mut self, index: usize) {
+        let Some(track) = self.state.local_tracks.get(index).cloned() else {
+            return;
+        };
+        if self.state.queue_kind != QueueKind::Local {
+            self.state.queue_kind = QueueKind::Local;
+            self.state.local_queue = vec![track];
+            self.play_local_at(0);
+        } else {
+            self.state.local_queue.push(track);
+            self.push_all();
+        }
+    }
+
+    /// Selects `local_queue[index]` as the current track and starts loading.
+    fn play_local_at(&mut self, index: usize) {
+        if index >= self.state.local_queue.len() {
+            return;
+        }
+        let track = self.state.local_queue[index].clone();
+        self.state.local_index = index as i64;
+        self.state.current_local = Some(track.clone());
+        self.push_all();
+        self.play_current_local(track);
+    }
+
+    /// Loads a local file through `Player::load(path, duration_ms)`. The
+    /// duration probe runs on an OS thread (symphonia container metadata) and
+    /// returns to the foreground via `CoreTx::post(Apply)`; a probe failure
+    /// keeps `duration_ms == 0`, which the UI renders as `--:--` with seeking
+    /// disabled (L-D1 double guard).
+    fn play_current_local(&mut self, track: LocalTrack) {
+        // Local sources have no lyrics (Q-L3): clear the drawer.
+        self.apply_lyrics(TrackLyrics::default());
+        self.state.playing = false;
+        self.push_all();
+
+        let tx = self.tx.clone();
+        std::thread::Builder::new()
+            .name("cirrus-probe".into())
+            .spawn(move || {
+                let path = track.path.clone();
+                let duration = cirrus_player::probe_duration_ms(Path::new(&track.path));
+                tx.post(CoreMessage::Apply(Box::new(move |core: &mut Core| {
+                    core.player.load(&path, duration);
+                    core.state.playing = true;
+                    core.push_all();
+                })));
+            })
+            .ok();
+    }
+
+    /// Validates, canonicalizes and persists a manually entered folder, then
+    /// triggers a rescan so the new folder shows up immediately.
+    fn add_local_dir(&mut self, raw: &str) {
+        let trimmed = raw.trim();
+        if trimmed.is_empty() {
+            return;
+        }
+        let candidate = PathBuf::from(trimmed);
+        let canonical = std::fs::canonicalize(&candidate)
+            .map(local_library::strip_verbatim)
+            .unwrap_or(candidate);
+        if std::fs::read_dir(&canonical).is_err() {
+            self.toast("目录不存在或无法访问");
+            return;
+        }
+        if self.settings.local_dirs.iter().any(|dir| dir == &canonical) {
+            self.toast("目录已存在");
+            return;
+        }
+        self.settings.local_dirs.push(canonical);
+        self.settings.save();
+        self.push_all();
+        self.scan_local();
+    }
+
+    /// Removes `settings.local_dirs[index]` (out-of-bounds ignored).
+    fn remove_local_dir(&mut self, index: usize) {
+        if index >= self.settings.local_dirs.len() {
+            return;
+        }
+        self.settings.local_dirs.remove(index);
+        self.settings.save();
+        self.push_all();
     }
 
     // -- login -------------------------------------------------------------
@@ -860,6 +1117,11 @@ impl Core {
             Command::LoginQr => self.start_qr_login(),
             Command::Logout => self.logout(),
             Command::SetQuality(index) => {
+                // Local sources have no NetEase quality variants (Q-L5 guard).
+                if self.state.queue_kind == QueueKind::Local {
+                    self.toast("本地歌曲不支持音质设置");
+                    return;
+                }
                 self.settings.quality = index;
                 self.settings.save();
                 self.push_all();
@@ -904,6 +1166,7 @@ impl Core {
                         self.state.ready_history = false;
                         self.fetch_history();
                     }
+                    "local" => self.scan_local(),
                     _ => self.fetch_search(),
                 }
             }
@@ -914,10 +1177,18 @@ impl Core {
             Command::PlayAll => {
                 if self.state.page == "detail" {
                     self.play_from("detail", 0);
+                } else if self.state.page == "local" {
+                    self.play_all_local();
                 } else if !self.state.queue.is_empty() {
                     self.play_at(0);
                 }
             }
+            Command::ScanLocal => self.scan_local(),
+            Command::PlayLocal { index } => self.play_local(index),
+            Command::PlayAllLocal => self.play_all_local(),
+            Command::EnqueueLocal { index } => self.enqueue_local(index),
+            Command::AddLocalDir { path } => self.add_local_dir(&path),
+            Command::RemoveLocalDir { index } => self.remove_local_dir(index),
             Command::Scrobble { .. } => {}
         }
     }
@@ -928,7 +1199,12 @@ impl Core {
         if sample.playing != self.state.playing {
             self.state.playing = sample.playing;
         }
-        let lyric_index = self.lyrics.active_index(sample.position_ms);
+        // Local sources have no lyrics (Q-L3): skip index computation.
+        let lyric_index = if self.state.queue_kind == QueueKind::Local {
+            -1
+        } else {
+            self.lyrics.active_index(sample.position_ms)
+        };
         self.last_lyric_index = lyric_index;
         self.ui.send(UiMessage::Progress(ProgressSnapshot {
             position_ms: sample.position_ms,
@@ -1099,6 +1375,105 @@ mod tests {
         let before = port.messages.lock().unwrap().len();
         core.handle(Command::Scrobble { id: 1, seconds: 30 });
         assert_eq!(port.messages.lock().unwrap().len(), before);
+    }
+
+    fn local_track(path: &str) -> LocalTrack {
+        LocalTrack {
+            path: path.to_string(),
+            size_bytes: 1,
+            mtime_secs: 0,
+            title: "title".into(),
+            artist: "artist".into(),
+            album: String::new(),
+            duration_ms: 0,
+        }
+    }
+
+    #[test]
+    fn settings_local_dirs_default_for_old_settings_files() {
+        // An old settings.json without the field must fall back to the
+        // default Music directory (P0-L1 serde compatibility).
+        let old =
+            r#"{"theme":"dark","quality":1,"repeat":"sequential","volume":0.8,"locale":"zh-CN"}"#;
+        let settings: Settings = serde_json::from_str(old).unwrap();
+        assert_eq!(settings.local_dirs, default_local_dirs());
+        // New files round-trip their own directories.
+        let mut custom = Settings::default();
+        custom.local_dirs = vec![PathBuf::from("C:/Music")];
+        let json = serde_json::to_string(&custom).unwrap();
+        let restored: Settings = serde_json::from_str(&json).unwrap();
+        assert_eq!(restored.local_dirs, vec![PathBuf::from("C:/Music")]);
+    }
+
+    #[test]
+    fn play_local_switches_source_and_ignores_out_of_bounds() {
+        let (mut core, _port) = test_core();
+        core.state.local_tracks = vec![local_track("C:/M/a.mp3"), local_track("C:/M/b.mp3")];
+
+        // Out-of-bounds: ignored, no source switch.
+        core.handle(Command::PlayLocal { index: 9 });
+        assert_eq!(core.state.queue_kind, QueueKind::Online);
+
+        core.handle(Command::PlayLocal { index: 1 });
+        assert_eq!(core.state.queue_kind, QueueKind::Local);
+        assert_eq!(core.state.local_queue.len(), 2);
+        assert_eq!(core.state.local_index, 1);
+        assert!(core.state.current_local.is_some());
+        // Q-L5: switching source cleared the online queue.
+        assert!(core.state.queue.is_empty());
+    }
+
+    #[test]
+    fn enqueue_local_appends_and_switch_source_plays_single() {
+        let (mut core, _port) = test_core();
+        core.state.local_tracks = vec![local_track("C:/M/a.mp3"), local_track("C:/M/b.mp3")];
+
+        // From the online source, enqueue switches and plays just that track.
+        core.handle(Command::EnqueueLocal { index: 0 });
+        assert_eq!(core.state.queue_kind, QueueKind::Local);
+        assert_eq!(core.state.local_queue.len(), 1);
+        assert_eq!(core.state.local_index, 0);
+
+        // Already local: appends to the tail without touching playback.
+        core.handle(Command::EnqueueLocal { index: 1 });
+        assert_eq!(core.state.local_queue.len(), 2);
+        assert_eq!(core.state.local_index, 0);
+
+        // Out-of-bounds enqueue: ignored.
+        let len_before = core.state.local_queue.len();
+        core.handle(Command::EnqueueLocal { index: 42 });
+        assert_eq!(core.state.local_queue.len(), len_before);
+    }
+
+    #[test]
+    fn play_all_local_replaces_queue_with_browse_list() {
+        let (mut core, _port) = test_core();
+        core.state.local_tracks = vec![local_track("C:/M/a.mp3"), local_track("C:/M/b.mp3")];
+        core.handle(Command::PlayAllLocal);
+        assert_eq!(core.state.queue_kind, QueueKind::Local);
+        assert_eq!(core.state.local_queue.len(), 2);
+        assert_eq!(core.state.local_index, 0);
+    }
+
+    #[test]
+    fn local_source_guards_block_like_and_quality() {
+        let (mut core, _port) = test_core();
+        core.state.local_tracks = vec![local_track("C:/M/a.mp3")];
+        core.handle(Command::PlayAllLocal);
+        core.handle(Command::ToggleLike);
+        core.handle(Command::SetQuality(3));
+        // Local source: like/quality actions must not touch settings.
+        assert_eq!(core.settings.quality, AudioQuality::Higher.index());
+    }
+
+    #[test]
+    fn add_local_dir_rejects_unreachable_paths() {
+        let (mut core, _port) = test_core();
+        let before = core.settings.local_dirs.clone();
+        core.handle(Command::AddLocalDir {
+            path: "Z:/definitely/missing/dir".into(),
+        });
+        assert_eq!(core.settings.local_dirs, before);
     }
 
     #[test]

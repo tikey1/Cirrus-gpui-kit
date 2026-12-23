@@ -308,7 +308,7 @@ pub fn artist_grid(
             artist.id,
             &artist.cover,
             &artist.name,
-            &tr(&state.locale, "tab.artist"),
+            tr(&state.locale, "tab.artist"),
             state,
             cx,
         ));
@@ -381,4 +381,14 @@ pub fn toast_overlay(toast: Option<&str>, cx: &mut Context<RootView>) -> gpui_ki
 pub fn format_duration(ms: u64) -> String {
     let total = ms / 1000;
     format!("{}:{:02}", total / 60, total % 60)
+}
+
+/// Formats milliseconds as `m:ss`, or `--:--` when the duration is unknown
+/// (local files whose symphonia probe returned 0; seeking is disabled then).
+pub fn format_duration_or_placeholder(ms: u64) -> String {
+    if ms == 0 {
+        "--:--".to_string()
+    } else {
+        format_duration(ms)
+    }
 }

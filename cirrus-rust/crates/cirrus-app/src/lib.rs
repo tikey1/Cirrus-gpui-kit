@@ -15,10 +15,12 @@
 pub mod bridge;
 pub mod command;
 pub mod core;
+pub mod local_library;
 pub mod paths;
 pub mod state;
 
 pub use bridge::{CoreMailbox, CoreMessage, CoreTx, UiMessage, UiPort};
 pub use command::Command;
 pub use core::{Core, Settings};
-pub use state::{AppState, Detail, ProgressSnapshot, State};
+pub use local_library::{CachedLibrary, LocalTrack, ScanResult};
+pub use state::{AppState, Detail, ProgressSnapshot, QueueKind, ScanPhase, State};

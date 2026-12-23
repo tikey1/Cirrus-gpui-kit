@@ -34,6 +34,27 @@ pub enum Command {
     Refresh,
     ToggleDrawer(bool),
     PlayAll,
+    // -- local music (increment PRD-LOCAL) --------------------------------
+    /// Trigger a full library scan on a worker thread ("Scan Now" button).
+    ScanLocal,
+    /// Play `state.local_tracks[index]` (clears the queue on source switch).
+    PlayLocal {
+        index: usize,
+    },
+    /// Play the whole browse list in order (clears the queue on source switch).
+    PlayAllLocal,
+    /// Append `state.local_tracks[index]` to the local queue tail.
+    EnqueueLocal {
+        index: usize,
+    },
+    /// Validate, canonicalize and persist a music folder from Settings.
+    AddLocalDir {
+        path: String,
+    },
+    /// Remove `settings.local_dirs[index]` and persist.
+    RemoveLocalDir {
+        index: usize,
+    },
     /// Reserved for P1-4 (Last.fm / NetEase scrobbling); intentionally a no-op.
     Scrobble {
         id: u64,

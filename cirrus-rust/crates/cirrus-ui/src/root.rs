@@ -31,6 +31,8 @@ pub struct RootView {
     /// Plain snapshot refreshed by `observe_in`; the only data read in `render`.
     pub snapshot: AppState,
     pub search_input: Entity<InputState>,
+    /// Manual path entry for adding local music folders (Settings section).
+    pub local_dir_input: Entity<InputState>,
     pub progress_slider: Entity<SliderState>,
     pub volume_slider: Entity<SliderState>,
     pub sidebar_collapsed: bool,
@@ -48,6 +50,7 @@ impl RootView {
     ) -> Self {
         let snapshot = cx.read_entity(&app_state, |state, _| state.clone());
         let search_input = cx.new(|cx| InputState::new(window, cx));
+        let local_dir_input = cx.new(|cx| InputState::new(window, cx));
         let progress_slider = cx.new(|_| SliderState::new());
         let volume_slider = cx.new(|_| SliderState::new());
 
@@ -87,8 +90,21 @@ impl RootView {
             window,
             |this, input, event, _window, cx| {
                 if matches!(event, InputEvent::Change | InputEvent::PressEnter { .. }) {
-                    let keyword = input.read(cx).value().to_string();
+                    let keyword = input.read(cx).value(cx).to_string();
                     this.send(Command::Search(keyword), cx);
+                }
+            },
+        ));
+
+        // Enter in the settings folder input adds the directory (the Add
+        // button reads the same state at click time).
+        subscriptions.push(cx.subscribe_in(
+            &local_dir_input,
+            window,
+            |this, input, event, _window, cx| {
+                if let InputEvent::PressEnter { .. } = event {
+                    let path = input.read(cx).value(cx).to_string();
+                    this.send(Command::AddLocalDir { path }, cx);
                 }
             },
         ));
@@ -98,8 +114,11 @@ impl RootView {
             window,
             |this, _slider, event, _window, cx| {
                 if let SliderEvent::Release(SliderValue::Single(percent)) = event {
-                    let ratio = (*percent / 100.0).clamp(0.0, 1.0) as f64;
-                    this.send(Command::Seek(ratio), cx);
+                    // Never seek while the duration is unknown (G4 guard).
+                    if this.snapshot.progress.duration_ms > 0 {
+                        let ratio = (*percent / 100.0).clamp(0.0, 1.0) as f64;
+                        this.send(Command::Seek(ratio), cx);
+                    }
                 }
             },
         ));
@@ -120,6 +139,7 @@ impl RootView {
             app_state,
             snapshot,
             search_input,
+            local_dir_input,
             progress_slider,
             volume_slider,
             sidebar_collapsed: false,
@@ -131,7 +151,7 @@ impl RootView {
 
     /// Foreground-only command dispatch into the sole `CoreHost` entity.
     pub fn send(&mut self, command: Command, cx: &mut Context<Self>) {
-        let _ = self.core_host.update(cx, |host, _cx| host.handle(command));
+        self.core_host.update(cx, |host, _cx| host.handle(command));
     }
 
     fn title_bar(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -168,6 +188,7 @@ impl RootView {
                             "library" => "nav.library",
                             "cloud" => "nav.cloud",
                             "history" => "nav.history",
+                            "local" => "nav.local",
                             "settings" => "nav.settings",
                             "detail" => "nav.library",
                             _ => "nav.foryou",

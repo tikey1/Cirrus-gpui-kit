@@ -1057,6 +1057,7 @@ name = "cirrus-player"
 version = "1.0.0"
 dependencies = [
  "rodio",
+ "symphonia",
 ]
 
 [[package]]

@@ -10,6 +10,7 @@ nav.library = 音乐库
 nav.cloud = 云盘
 nav.history = 最近播放
 nav.lyrics = 歌词
+nav.local = 本地音乐
 nav.settings = 设置
 nav.login = 登录
 
@@ -88,6 +89,20 @@ loading.charts = 正在加载排行榜…
 
 cloud.empty = 云盘里还没有歌曲
 history.empty = 还没有播放记录
+
+local.title = 本地音乐
+local.playall = 全部播放
+local.scan = 立即扫描
+local.scanning = 正在扫描本地歌曲…
+local.empty = 未找到本地歌曲
+local.empty_hint = 去设置添加音乐目录，或点击「立即扫描」
+local.limit_hit = 文件数超过上限，已停止扫描
+local.enqueue = 加入队列
+local.settings.title = 本地音乐
+local.settings.add = 添加目录
+local.settings.remove = 删除
+local.settings.path_hint = 输入音乐文件夹路径…
+local.settings.dirs_empty = 尚未添加音乐目录
 
 state.loading = 正在加载…
 state.nothing = 未在播放

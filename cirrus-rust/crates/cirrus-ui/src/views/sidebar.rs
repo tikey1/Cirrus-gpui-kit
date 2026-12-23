@@ -63,6 +63,11 @@ const NAV_ITEMS: &[NavItem] = &[
         icon: IconName::Clock3,
     },
     NavItem {
+        page: "local",
+        label_key: "nav.local",
+        icon: IconName::FolderOpen,
+    },
+    NavItem {
         page: "settings",
         label_key: "nav.settings",
         icon: IconName::Settings2,
