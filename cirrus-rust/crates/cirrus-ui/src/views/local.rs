@@ -37,7 +37,7 @@ pub fn local_view(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::Any
     let scanning = state.data.scan_phase == ScanPhase::Running;
     let tracks = &state.data.local_tracks;
 
-    let mut column = div().flex_col().h_full().gap_3();
+    let mut column = div().flex().flex_col().h_full().gap_3();
 
     // Header: title · count, plus Play All / Scan Now.
     column = column.child(

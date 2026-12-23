@@ -38,6 +38,8 @@ pub struct RootView {
     pub sidebar_collapsed: bool,
     pub drawer_tab: String,
     pub login_dismissed: bool,
+    /// When the current toast appeared; drives its 4s auto-dismiss.
+    pub toast_at: Option<std::time::Instant>,
     pub _subscriptions: Vec<Subscription>,
 }
 
@@ -81,6 +83,9 @@ impl RootView {
                     slider.set_value(snapshot.volume * 100.0, window, cx)
                 });
                 this.snapshot = snapshot;
+                if this.snapshot.toast.is_some() {
+                    this.toast_at = Some(std::time::Instant::now());
+                }
                 cx.notify();
             }),
         );
@@ -145,6 +150,7 @@ impl RootView {
             sidebar_collapsed: false,
             drawer_tab: "lyrics".into(),
             login_dismissed: false,
+            toast_at: None,
             _subscriptions: subscriptions,
         }
     }
@@ -255,6 +261,9 @@ impl Render for RootView {
             .min_h(px(600.))
             .bg(theme.background)
             .text_color(theme.foreground)
+            // `flex_col` only sets the direction; `display` defaults to Block
+            // in gpui, which silently disables every `flex_1` below.
+            .flex()
             .flex_col()
             .child(self.title_bar(cx))
             .child(
@@ -276,6 +285,14 @@ impl Render for RootView {
                     .child(player_bar::player_bar(snapshot, &drawer_tab, self, cx)),
             )
             .child(login_modal::login_modal(snapshot, self.login_dismissed, cx))
-            .child(toast_overlay(snapshot.toast.as_deref(), cx))
+            // Toast auto-dismisses after 4s; the 4 Hz ticker guarantees a
+            // repaint once it expires.
+            .child(toast_overlay(
+                snapshot.toast.as_deref().filter(|_| {
+                    self.toast_at
+                        .is_some_and(|t| t.elapsed().as_secs_f32() < 4.0)
+                }),
+                cx,
+            ))
     }
 }

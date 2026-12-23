@@ -69,21 +69,29 @@ pub fn page(state: &AppState, view: &RootView, cx: &mut Context<RootView>) -> gp
         _ => foryou_page(state, cx),
     };
 
+    // The local page must NOT go through the `page-scroll` wrapper:
+    // `v_virtual_list` is itself a scroll container and collapses to zero
+    // height when nested inside another scrollable element.
+    let body_wrap = if state.data.page == "local" {
+        div().flex_1().min_h(px(0.)).px_6().pb_6().child(body)
+    } else {
+        div()
+            .id("page-scroll")
+            .flex_1()
+            .overflow_y_scroll()
+            .px_6()
+            .pb_6()
+            .child(body)
+    };
+
     div()
         .flex_1()
         .min_w(px(0.))
+        .flex()
         .flex_col()
         .overflow_hidden()
         .child(header)
-        .child(
-            div()
-                .id("page-scroll")
-                .flex_1()
-                .overflow_y_scroll()
-                .px_6()
-                .pb_6()
-                .child(body),
-        )
+        .child(body_wrap)
         .into_any_element()
 }
 

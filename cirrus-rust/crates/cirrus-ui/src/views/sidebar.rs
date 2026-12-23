@@ -88,6 +88,7 @@ pub fn sidebar(state: &AppState, collapsed: bool, cx: &mut Context<RootView>) ->
         .w(px(width))
         .flex_none()
         .h_full()
+        .flex()
         .flex_col()
         .bg(theme.sidebar)
         .border_r(px(1.))
@@ -162,6 +163,7 @@ pub fn sidebar(state: &AppState, collapsed: bool, cx: &mut Context<RootView>) ->
 
     column = column.child(div().flex_1()).child(
         div()
+            .flex()
             .flex_col()
             .gap_2()
             .px_1()
