@@ -1398,8 +1398,10 @@ mod tests {
         let settings: Settings = serde_json::from_str(old).unwrap();
         assert_eq!(settings.local_dirs, default_local_dirs());
         // New files round-trip their own directories.
-        let mut custom = Settings::default();
-        custom.local_dirs = vec![PathBuf::from("C:/Music")];
+        let custom = Settings {
+            local_dirs: vec![PathBuf::from("C:/Music")],
+            ..Settings::default()
+        };
         let json = serde_json::to_string(&custom).unwrap();
         let restored: Settings = serde_json::from_str(&json).unwrap();
         assert_eq!(restored.local_dirs, vec![PathBuf::from("C:/Music")]);
