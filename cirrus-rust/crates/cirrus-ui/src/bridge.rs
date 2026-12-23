@@ -17,7 +17,7 @@ use cirrus_app::{
 };
 use cirrus_net::Api;
 use cirrus_player::{Event as PlayerEvent, Player, PlayerStatus};
-use gpui_kit::{App, AsyncApp, Entity};
+use gpui_kit::{App, AppContext as _, AsyncApp, Entity};
 
 use crate::assets::AssetCache;
 
@@ -133,15 +133,12 @@ fn start_ui_pump(
                 }
                 assets.prefetch(snapshot);
             }
-            if app_state
-                .update(cx, |state, inner_cx| {
-                    state.apply(message);
-                    inner_cx.notify();
-                })
-                .is_err()
-            {
-                break;
-            }
+            // Strong handle: `Entity::update` panics if the entity was released,
+            // which cannot happen while `RootView` holds a strong reference.
+            app_state.update(cx, |state, inner_cx| {
+                state.apply(message);
+                inner_cx.notify();
+            });
         }
     })
     .detach();

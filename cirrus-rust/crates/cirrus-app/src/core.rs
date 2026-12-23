@@ -15,13 +15,11 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
-use cirrus_net::{
-    fmt_duration, Api, AudioQuality, Playlist, QrState, Session, Track, TrackLyrics, User,
-};
+use cirrus_net::{Api, AudioQuality, Playlist, QrState, Session, Track, TrackLyrics, User};
 use cirrus_player::{Event as PlayerEvent, Player, PlayerStatus, RepeatMode};
 use serde::{Deserialize, Serialize};
 
-use crate::bridge::{CoreMailbox, CoreMessage, CoreTx, UiMessage, UiPort};
+use crate::bridge::{CoreMessage, CoreTx, UiMessage, UiPort};
 use crate::command::Command;
 use crate::paths;
 use crate::state::{AppState, Detail, ProgressSnapshot, State};
@@ -202,7 +200,6 @@ impl Core {
     }
 
     fn fetch_account(&mut self) {
-        let api = Arc::clone(&self.api);
         self.spawn(
             move |api| api.login_status(),
             |core, result| match result {

@@ -91,10 +91,10 @@ impl Session {
         for attr in segments {
             let attr = attr.trim();
             if let Some((key, val)) = attr.split_once('=') {
-                if key.trim().eq_ignore_ascii_case("max-age") {
-                    if val.trim().parse::<i64>().map(|n| n <= 0).unwrap_or(false) {
-                        expired = true;
-                    }
+                if key.trim().eq_ignore_ascii_case("max-age")
+                    && val.trim().parse::<i64>().map(|n| n <= 0).unwrap_or(false)
+                {
+                    expired = true;
                 }
             }
         }

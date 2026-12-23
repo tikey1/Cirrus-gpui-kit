@@ -8,6 +8,7 @@ use std::collections::HashMap;
 
 use cirrus_app::{AppState, Command};
 use cirrus_net::{Album, Artist, Playlist, Track, User};
+use gpui_kit::component::StyledExt;
 use gpui_kit::{
     assets::IconName,
     component::{
@@ -15,7 +16,7 @@ use gpui_kit::{
         ActiveTheme, Icon, Sizable,
     },
     div, img, px, App, Context, ElementId, ImageSource, InteractiveElement, IntoElement, ObjectFit,
-    ParentElement, SharedString, Styled, StyledImage,
+    ParentElement, SharedString, StatefulInteractiveElement, Styled, StyledImage,
 };
 
 use crate::assets::cover_name;
@@ -225,7 +226,7 @@ pub fn playlist_card(
         id,
     };
     div()
-        .id(ElementId::named_usize("card", id))
+        .id(ElementId::named_usize("card", id as usize))
         .w(px(164.))
         .flex_none()
         .flex_col()
@@ -344,7 +345,7 @@ pub fn placeholder_line(text: impl Into<SharedString>, cx: &App) -> impl IntoEle
         .py_6()
         .text_sm()
         .text_color(cx.theme().muted_foreground)
-        .child(text)
+        .child(text.into().to_string())
 }
 
 /// One-off toast overlay anchored at the bottom center of the main area.

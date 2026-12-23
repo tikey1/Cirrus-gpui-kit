@@ -1,6 +1,7 @@
 //! QR-code login modal (PNG bytes rendered via `img` byte source).
 
 use cirrus_app::{AppState, Command};
+use gpui_kit::component::StyledExt;
 use gpui_kit::{
     assets::IconName,
     component::{
@@ -65,7 +66,7 @@ pub fn login_modal(
             if state.qr_status.is_empty() {
                 tr(locale, "login.scan")
             } else {
-                state.qr_status.clone()
+                state.qr_status.as_str()
             },
         ))
         .child(

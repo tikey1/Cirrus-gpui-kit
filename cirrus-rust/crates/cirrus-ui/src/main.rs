@@ -22,7 +22,7 @@ mod root;
 mod theme;
 mod views;
 
-use gpui_kit::{TaskExt as _, WindowOptions};
+use gpui_kit::{AppContext as _, TaskExt as _, WindowOptions};
 
 fn main() {
     let settings = cirrus_app::Settings::load();

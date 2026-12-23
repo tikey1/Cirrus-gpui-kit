@@ -11,7 +11,7 @@ use std::io::Cursor;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use cirrus_app::{AppState, UiMessage};
+use cirrus_app::{AppState, UiMessage, UiPort};
 use gpui_kit::{Image, ImageFormat, ImageSource};
 use qrcode::QrCode;
 

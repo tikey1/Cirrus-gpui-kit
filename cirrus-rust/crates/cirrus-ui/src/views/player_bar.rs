@@ -2,6 +2,7 @@
 
 use cirrus_app::{AppState, Command};
 use cirrus_player::RepeatMode;
+use gpui_kit::component::StyledExt;
 use gpui_kit::{
     assets::IconName,
     component::{
@@ -20,6 +21,7 @@ use crate::views::common::{cover_box, format_duration, icon_button, placeholder_
 pub fn player_bar(
     state: &AppState,
     drawer_tab: &str,
+    view: &RootView,
     cx: &mut Context<RootView>,
 ) -> impl IntoElement {
     let theme = cx.theme();
@@ -152,7 +154,7 @@ pub fn player_bar(
                         .child(
                             div()
                                 .flex_1()
-                                .child(Slider::new(&cx.progress_slider).horizontal()),
+                                .child(Slider::new(&view.progress_slider).horizontal()),
                         )
                         .child(
                             div()
@@ -230,7 +232,7 @@ pub fn player_bar(
                         .child(
                             div()
                                 .w(px(72.))
-                                .child(Slider::new(&cx.volume_slider).horizontal()),
+                                .child(Slider::new(&view.volume_slider).horizontal()),
                         ),
                 )
                 .child(

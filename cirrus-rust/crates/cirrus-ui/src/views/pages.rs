@@ -3,6 +3,8 @@
 
 use cirrus_app::{AppState, Command};
 use cirrus_player::RepeatMode;
+use gpui_kit::component::StyledExt;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     assets::IconName,
     component::{
@@ -11,7 +13,7 @@ use gpui_kit::{
         tab::{Tab, TabBar},
         ActiveTheme, Sizable,
     },
-    div, px, Context, ElementId, FluentBuilder, IntoElement, ParentElement, Styled,
+    div, px, Context, ElementId, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
 };
 
 use crate::i18n::tr;
@@ -30,7 +32,7 @@ const SEARCH_TABS: &[(&str, &str)] = &[
 ];
 
 /// Builds the currently active page inside the main content area.
-pub fn page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyElement {
+pub fn page(state: &AppState, view: &RootView, cx: &mut Context<RootView>) -> gpui_kit::AnyElement {
     let header = div()
         .flex()
         .items_center()
@@ -53,7 +55,7 @@ pub fn page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyElemen
         );
 
     let body = match state.data.page.as_str() {
-        "search" => search_page(state, cx),
+        "search" => search_page(state, view, cx),
         "browse" => browse_page(state, cx),
         "chart" => chart_page(state, cx),
         "library" => library_page(state, cx),
@@ -70,7 +72,15 @@ pub fn page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyElemen
         .flex_col()
         .overflow_hidden()
         .child(header)
-        .child(div().flex_1().overflow_y_scroll().px_6().pb_6().child(body))
+        .child(
+            div()
+                .id("page-scroll")
+                .flex_1()
+                .overflow_y_scroll()
+                .px_6()
+                .pb_6()
+                .child(body),
+        )
         .into_any_element()
 }
 
@@ -140,7 +150,11 @@ fn foryou_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyEle
     column.into_any_element()
 }
 
-fn search_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyElement {
+fn search_page(
+    state: &AppState,
+    view: &RootView,
+    cx: &mut Context<RootView>,
+) -> gpui_kit::AnyElement {
     let locale = &state.locale;
     let active = SEARCH_TABS
         .iter()
@@ -163,7 +177,7 @@ fn search_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyEle
     let mut column = div()
         .flex_col()
         .gap_4()
-        .child(Input::new(&cx.search_input).cleanable(true).h(px(40.)))
+        .child(Input::new(&view.search_input).cleanable(true).h(px(40.)))
         .child(tabs);
 
     if state.data.search_keyword.is_empty() {

@@ -4,6 +4,7 @@
 //! by `cx.observe_in`); no `render` body reads or updates another entity.
 
 use cirrus_app::{AppState, Command};
+use gpui_kit::component::StyledExt;
 use gpui_kit::{
     assets::IconName,
     component::{
@@ -12,12 +13,15 @@ use gpui_kit::{
         slider::{SliderEvent, SliderState, SliderValue},
         ActiveTheme, Sizable,
     },
-    div, px, AppContext, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window,
+    div, px, AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription,
+    Window,
 };
 
 use crate::bridge::CoreHost;
 use crate::i18n::tr;
-use crate::views::{common::toast_overlay, drawer, login_modal, pages, player_bar, sidebar};
+use crate::views::{
+    common::toast_overlay, drawer, login_modal, pages, player_bar, sidebar::sidebar,
+};
 
 pub struct RootView {
     pub core_host: Entity<CoreHost>,
@@ -239,7 +243,7 @@ impl Render for RootView {
                     .flex()
                     .overflow_hidden()
                     .child(sidebar(snapshot, self.sidebar_collapsed, cx))
-                    .child(pages::page(snapshot, cx))
+                    .child(pages::page(snapshot, self, cx))
                     .child(drawer::drawer(snapshot, &drawer_tab, cx)),
             )
             .child(
@@ -248,7 +252,7 @@ impl Render for RootView {
                     .flex_none()
                     .px_4()
                     .pb_2()
-                    .child(player_bar::player_bar(snapshot, &drawer_tab, cx)),
+                    .child(player_bar::player_bar(snapshot, &drawer_tab, self, cx)),
             )
             .child(login_modal::login_modal(snapshot, self.login_dismissed, cx))
             .child(toast_overlay(snapshot.toast.as_deref(), cx))

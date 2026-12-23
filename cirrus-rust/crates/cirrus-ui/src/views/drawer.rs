@@ -4,14 +4,16 @@
 //! click-to-play entry in the queue).
 
 use cirrus_app::{AppState, Command};
+use gpui_kit::component::StyledExt;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     assets::IconName,
     component::{
         button::{Button, ButtonVariants},
         ActiveTheme, Sizable,
     },
-    div, px, Context, ElementId, FluentBuilder, InteractiveElement, IntoElement, ParentElement,
-    Styled,
+    div, px, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled,
 };
 
 use crate::i18n::tr;
@@ -105,74 +107,87 @@ pub fn drawer(
                         state.data.queue.len()
                     )),
             )
-            .child(div().flex_1().overflow_y_scroll().px_2().pb_4().child(
-                state.data.queue.iter().enumerate().fold(
-                    div().flex_col().gap_1(),
-                    |acc, (index, track)| {
-                        let command = Command::PlayId(track.id);
-                        let is_current =
-                            state.data.current.as_ref().map(|t| t.id) == Some(track.id);
-                        acc.child(
-                            div()
-                                .id(ElementId::named_usize("queue-row", track.id as usize))
-                                .flex()
-                                .items_center()
-                                .gap_2()
-                                .px_2()
-                                .py_2()
-                                .rounded(theme.radius)
-                                .bg(if is_current {
-                                    theme.list_active
-                                } else {
-                                    theme.transparent
-                                })
-                                .hover(|s| s.bg(theme.list_hover))
-                                .cursor_pointer()
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.send(command.clone(), cx);
-                                }))
-                                .child(
-                                    div()
-                                        .w(px(20.))
-                                        .text_xs()
-                                        .text_color(theme.muted_foreground)
-                                        .child(format!("{:02}", index + 1)),
-                                )
-                                .child(cover_box(&state.covers, &track.cover, 224, 34.0, 34.0, cx))
-                                .child(
-                                    div()
-                                        .flex_1()
-                                        .min_w(px(0.))
-                                        .overflow_hidden()
-                                        .child(
-                                            div()
-                                                .truncate()
-                                                .text_sm()
-                                                .text_color(if is_current {
-                                                    theme.primary
-                                                } else {
-                                                    theme.foreground
-                                                })
-                                                .child(track.name.clone()),
-                                        )
-                                        .child(
-                                            div()
-                                                .truncate()
-                                                .text_xs()
-                                                .text_color(theme.muted_foreground)
-                                                .child(track.artists.clone()),
-                                        ),
-                                )
-                                .child(
-                                    div()
-                                        .text_xs()
-                                        .text_color(theme.muted_foreground)
-                                        .child(format_duration(track.duration)),
-                                ),
-                        )
-                    },
-                ),
-            ));
+            .child(
+                div()
+                    .id("drawer-queue")
+                    .flex_1()
+                    .overflow_y_scroll()
+                    .px_2()
+                    .pb_4()
+                    .child(state.data.queue.iter().enumerate().fold(
+                        div().flex_col().gap_1(),
+                        |acc, (index, track)| {
+                            let command = Command::PlayId(track.id);
+                            let is_current =
+                                state.data.current.as_ref().map(|t| t.id) == Some(track.id);
+                            acc.child(
+                                div()
+                                    .id(ElementId::named_usize("queue-row", track.id as usize))
+                                    .flex()
+                                    .items_center()
+                                    .gap_2()
+                                    .px_2()
+                                    .py_2()
+                                    .rounded(theme.radius)
+                                    .bg(if is_current {
+                                        theme.list_active
+                                    } else {
+                                        theme.transparent
+                                    })
+                                    .hover(|s| s.bg(theme.list_hover))
+                                    .cursor_pointer()
+                                    .on_click(cx.listener(move |this, _, _, cx| {
+                                        this.send(command.clone(), cx);
+                                    }))
+                                    .child(
+                                        div()
+                                            .w(px(20.))
+                                            .text_xs()
+                                            .text_color(theme.muted_foreground)
+                                            .child(format!("{:02}", index + 1)),
+                                    )
+                                    .child(cover_box(
+                                        &state.covers,
+                                        &track.cover,
+                                        224,
+                                        34.0,
+                                        34.0,
+                                        cx,
+                                    ))
+                                    .child(
+                                        div()
+                                            .flex_1()
+                                            .min_w(px(0.))
+                                            .overflow_hidden()
+                                            .child(
+                                                div()
+                                                    .truncate()
+                                                    .text_sm()
+                                                    .text_color(if is_current {
+                                                        theme.primary
+                                                    } else {
+                                                        theme.foreground
+                                                    })
+                                                    .child(track.name.clone()),
+                                            )
+                                            .child(
+                                                div()
+                                                    .truncate()
+                                                    .text_xs()
+                                                    .text_color(theme.muted_foreground)
+                                                    .child(track.artists.clone()),
+                                            ),
+                                    )
+                                    .child(
+                                        div()
+                                            .text_xs()
+                                            .text_color(theme.muted_foreground)
+                                            .child(format_duration(track.duration)),
+                                    ),
+                            )
+                        },
+                    )),
+            );
     } else {
         let active_index = state.progress.lyric_index;
         let mut lines = div().flex_col().gap_3().px_5().py_4();
@@ -203,6 +218,7 @@ pub fn drawer(
         }
         column = column.child(
             div()
+                .id("drawer-lyrics")
                 .flex_1()
                 .overflow_y_scroll()
                 .child(

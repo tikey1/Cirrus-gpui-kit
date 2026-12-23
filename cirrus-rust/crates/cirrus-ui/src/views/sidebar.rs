@@ -1,14 +1,16 @@
 //! Collapsible sidebar (232 px expanded / 64 px collapsed, physical px).
 
 use cirrus_app::{AppState, Command};
+use gpui_kit::component::StyledExt;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     assets::IconName,
     component::{
         button::{Button, ButtonVariants},
         ActiveTheme, Icon, Sizable,
     },
-    div, px, Context, ElementId, FluentBuilder, InteractiveElement, IntoElement, ParentElement,
-    Styled,
+    div, px, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled,
 };
 
 use crate::i18n::tr;
