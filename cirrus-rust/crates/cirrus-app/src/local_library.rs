@@ -436,10 +436,10 @@ mod tests {
             parse_file_name("intro"),
             ("intro".to_string(), String::new())
         );
-        // Empty halves fall back to the whole stem.
+        // Empty halves fall back to the whole (trimmed) stem.
         assert_eq!(
             parse_file_name(" - title"),
-            (" - title".to_string(), String::new())
+            ("- title".to_string(), String::new())
         );
         // Whitespace is trimmed on both halves.
         assert_eq!(
