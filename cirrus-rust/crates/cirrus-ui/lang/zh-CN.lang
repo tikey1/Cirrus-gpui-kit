@@ -1,0 +1,95 @@
+# Cirrus — 简体中文语言包（键名与 en-US.lang 一一对应）
+# 由 cirrus-ui/src/i18n.rs 通过 include_str! 编译期内嵌。
+
+app.name = Cirrus
+nav.foryou = 为你推荐
+nav.search = 搜索
+nav.browse = 发现
+nav.chart = 排行榜
+nav.library = 音乐库
+nav.cloud = 云盘
+nav.history = 最近播放
+nav.lyrics = 歌词
+nav.settings = 设置
+nav.login = 登录
+
+section.recommend = 推荐歌单
+section.newmusic = 最新音乐
+section.discover = 发现歌单
+section.charts = 排行榜
+section.mine = 我的歌单
+section.cloud = 我的音乐云盘
+section.recent = 最近播放
+section.viewall = 查看全部
+
+action.playall = 播放全部
+action.play = 播放
+action.pause = 暂停
+action.next = 下一首
+action.prev = 上一首
+action.switch = 切换
+action.logout = 退出登录
+action.refresh = 刷新
+
+tab.song = 单曲
+tab.playlist = 歌单
+tab.album = 专辑
+tab.artist = 歌手
+tab.user = 用户
+
+drawer.nowplaying = 正在播放
+drawer.queue = 播放队列
+drawer.nolyrics = 暂无歌词
+
+login.title = 扫码登录网易云音乐
+login.refresh = 刷新二维码
+login.later = 稍后再说
+login.scan = 打开网易云音乐 App 扫码登录
+login.scan_short = 扫码登录
+
+settings.appearance = 外观
+settings.language = 语言
+settings.quality = 在线音质
+settings.mode = 播放模式
+settings.account = 账号
+settings.about = 关于
+settings.dark = 深色
+settings.light = 浅色
+settings.notLoggedIn = 未登录
+
+quality.standard = 标准
+quality.higher = 极高
+quality.lossless = 无损
+quality.hires = Hi-Res
+quality.spatial = 沉浸环绕
+quality.surround = 环绕声
+quality.master = 超清母带
+
+repeat.sequential = 顺序播放
+repeat.all = 列表循环
+repeat.one = 单曲循环
+repeat.shuffle = 随机播放
+
+about.reference = 参考实现
+
+foryou.subtitle = 根据你的口味每日更新 · 数据来自网易云音乐
+
+search.placeholder = 搜索音乐、歌单、歌手
+search.results_suffix =  的结果
+search.hint = 在上方输入关键词开始搜索
+
+unit.plays = 次播放
+unit.tracks = 首
+unit.fans = 粉丝
+
+loading.playlists = 正在加载推荐歌单…
+loading.songs = 正在加载歌曲…
+loading.charts = 正在加载排行榜…
+
+cloud.empty = 云盘里还没有歌曲
+history.empty = 还没有播放记录
+
+state.loading = 正在加载…
+state.nothing = 未在播放
+state.nologin = 登录后查看
+state.empty = 暂无内容

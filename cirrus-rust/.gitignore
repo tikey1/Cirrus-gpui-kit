@@ -1,0 +1,9 @@
+# build artefacts
+target/
+Cargo.lock.bak
+
+# local output
+out/
+*.pdb
+*.ilk
+*.exp

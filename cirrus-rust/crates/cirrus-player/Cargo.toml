@@ -1,0 +1,25 @@
+[package]
+name = "cirrus-player"
+description = "Audio playback for Cirrus (rodio backend, silent fallback)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+default = ["rodio"]
+# `--no-default-features` builds a player that keeps time but produces no sound,
+# which is useful on machines without an audio endpoint (CI, RDP, headless VMs).
+rodio = ["dep:rodio"]
+
+[dependencies]
+rodio = { version = "0.19", optional = true, default-features = false, features = [
+    # mp3 / flac / wav / vorbis come with symphonia's default set;
+    # aac + isomp4 cover the m4a tracks NetEase sometimes returns.
+    "symphonia-mp3",
+    "symphonia-flac",
+    "symphonia-wav",
+    "symphonia-vorbis",
+    "symphonia-aac",
+    "symphonia-isomp4",
+] }

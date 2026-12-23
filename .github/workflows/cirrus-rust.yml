@@ -1,0 +1,109 @@
+# CI for the pure Rust + gpui-kit 1.1 rewrite living in `cirrus-rust/`.
+#
+# Two jobs:
+#   1. test  — fmt / clippy (blocking) and unit tests of the zero-UI crates
+#              (cirrus-net, cirrus-player, cirrus-app).
+#   2. build — release build of the single gpui-kit binary and artifact upload.
+#
+# The upstream C# / .NET and SwiftUI sources at the repository root are a
+# read-only baseline and are never built here.
+
+name: cirrus-rust
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cirrus-rust/**"
+      - ".github/workflows/cirrus-rust.yml"
+  pull_request:
+    paths:
+      - "cirrus-rust/**"
+      - ".github/workflows/cirrus-rust.yml"
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: pwsh
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Format, clippy and unit tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+          components: rustfmt, clippy
+
+      - name: Cache cargo registry and build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            cirrus-rust/target
+          key: cirrus-test-${{ runner.os }}-stable-${{ hashFiles('cirrus-rust/Cargo.lock') }}
+          restore-keys: |
+            cirrus-test-${{ runner.os }}-stable-
+
+      - name: Format check (blocking)
+        working-directory: cirrus-rust
+        run: cargo fmt --all --check
+
+      - name: Clippy (blocking)
+        working-directory: cirrus-rust
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Test zero-UI crates (net + player + app)
+        working-directory: cirrus-rust
+        run: cargo test -p cirrus-net -p cirrus-player -p cirrus-app
+
+  build:
+    name: Build cirrus_gpui_kit.exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache cargo registry and build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            cirrus-rust/target
+          key: cirrus-build-${{ runner.os }}-stable-${{ hashFiles('cirrus-rust/Cargo.lock') }}
+          restore-keys: |
+            cirrus-build-${{ runner.os }}-stable-
+
+      - name: Build cirrus-ui (release)
+        working-directory: cirrus-rust
+        run: cargo build -p cirrus-ui --release
+
+      - name: Stage single executable artifact
+        run: |
+          $exe = 'cirrus-rust/target/release/cirrus_gpui_kit.exe'
+          if (-not (Test-Path $exe)) { throw "Missing build output: $exe" }
+          $item = Get-Item $exe
+          if ($item.Length -le 0) { throw "Empty build output: $exe" }
+          New-Item -ItemType Directory -Force -Path staging | Out-Null
+          Copy-Item $exe staging/
+          Get-ChildItem staging | Select-Object Name, Length
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cirrus-gpui-kit-windows-x64
+          path: staging/
+          retention-days: 14

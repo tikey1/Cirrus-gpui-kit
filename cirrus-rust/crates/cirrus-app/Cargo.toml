@@ -1,0 +1,17 @@
+[package]
+name = "cirrus-app"
+description = "Cirrus — pure Rust state machine and command dispatcher (zero UI dependencies)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+cirrus-net = { workspace = true }
+cirrus-player = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+async-channel = { workspace = true }
+# Audio cache download only (image / QR downloads belong to cirrus-ui::AssetCache).
+ureq = { workspace = true }

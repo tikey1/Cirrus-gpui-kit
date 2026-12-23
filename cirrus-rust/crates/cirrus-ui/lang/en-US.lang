@@ -1,0 +1,95 @@
+# Cirrus — English language pack (keys map one-to-one with zh-CN.lang)
+# Embedded at compile time by cirrus-ui/src/i18n.rs.
+
+app.name = Cirrus
+nav.foryou = For You
+nav.search = Search
+nav.browse = Browse
+nav.chart = Charts
+nav.library = Library
+nav.cloud = Cloud Drive
+nav.history = Recently Played
+nav.lyrics = Lyrics
+nav.settings = Settings
+nav.login = Sign in
+
+section.recommend = Recommended playlists
+section.newmusic = New releases
+section.discover = Browse playlists
+section.charts = Charts
+section.mine = My playlists
+section.cloud = My cloud drive
+section.recent = Recently played
+section.viewall = View all
+
+action.playall = Play all
+action.play = Play
+action.pause = Pause
+action.next = Next
+action.prev = Previous
+action.switch = Change
+action.logout = Sign out
+action.refresh = Refresh
+
+tab.song = Songs
+tab.playlist = Playlists
+tab.album = Albums
+tab.artist = Artists
+tab.user = Users
+
+drawer.nowplaying = Now playing
+drawer.queue = Queue
+drawer.nolyrics = No lyrics
+
+login.title = Sign in with NetEase Cloud Music
+login.refresh = Refresh QR code
+login.later = Not now
+login.scan = Scan with the NetEase Cloud Music app
+login.scan_short = Scan to sign in
+
+settings.appearance = Appearance
+settings.language = Language
+settings.quality = Streaming quality
+settings.mode = Playback mode
+settings.account = Account
+settings.about = About
+settings.dark = Dark
+settings.light = Light
+settings.notLoggedIn = Not signed in
+
+quality.standard = Standard
+quality.higher = Higher
+quality.lossless = Lossless
+quality.hires = Hi-Res
+quality.spatial = Spatial
+quality.surround = Surround
+quality.master = Master
+
+repeat.sequential = Sequential
+repeat.all = Repeat all
+repeat.one = Repeat one
+repeat.shuffle = Shuffle
+
+about.reference = reference implementation
+
+foryou.subtitle = Fresh picks updated daily for your taste · Data from NetEase Cloud Music
+
+search.placeholder = Search songs, playlists, artists
+search.results_suffix = — results
+search.hint = Type a keyword above to start searching
+
+unit.plays = plays
+unit.tracks = tracks
+unit.fans = followers
+
+loading.playlists = Loading recommended playlists…
+loading.songs = Loading songs…
+loading.charts = Loading charts…
+
+cloud.empty = Your cloud drive is empty
+history.empty = No play history yet
+
+state.loading = Loading…
+state.nothing = Nothing playing
+state.nologin = Sign in to view
+state.empty = Nothing here yet

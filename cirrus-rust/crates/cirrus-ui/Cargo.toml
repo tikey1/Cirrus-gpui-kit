@@ -1,0 +1,29 @@
+[package]
+name = "cirrus-ui"
+description = "Cirrus — NetEase Cloud Music desktop client built with gpui-kit 1.1"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+# Binary-only crate: the gpui-kit 1.1 view layer and application entry point.
+[[bin]]
+name = "cirrus_gpui_kit"
+path = "src/main.rs"
+
+[dependencies]
+cirrus-app = { workspace = true }
+cirrus-net = { workspace = true }
+cirrus-player = { workspace = true }
+gpui-kit = { workspace = true }
+# gpui-macros style helpers expand to `::gpui::...` paths, so the binary crate
+# must depend on `gpui` directly (version pinned to match gpui-kit 1.1).
+gpui = "=0.3.0"
+async-channel = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ureq = { workspace = true }
+# qrcode 0.14 exposes `image` (not `png`); PNG encoding uses the `image` crate.
+qrcode = { version = "0.14", features = ["image"] }
+image = { version = "0.25", default-features = false, features = ["png"] }

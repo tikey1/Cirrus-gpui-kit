@@ -1,3 +1,9 @@
+> [!IMPORTANT]
+> **本仓库 `cirrus-rust/` 为纯 Rust + [gpui-kit 1.1](https://gpui-kit.com/) 重写的运行时交付物（Windows x64 单 exe）。**
+> 根目录 `src/`、`assets/`、`*.slnx`、`nuget.config` 等为上游 [brandonw3612/Cirrus](https://github.com/brandonw3612/Cirrus) 的只读基线对照，CI **不构建** C# / .NET / SwiftUI 代码。
+> 构建与功能说明见 [`cirrus-rust/README.md`](cirrus-rust/README.md)，基线差异见 [`docs/BASELINE-DIFF.md`](docs/BASELINE-DIFF.md)。
+> 以下保留上游 README 原文。
+
 <h1 align='center'>
   <image src='assets/Application Icon.png' width='128' />
   <br/>
