@@ -94,12 +94,13 @@ pub fn section_header(
     action: Option<(&'static str, Command)>,
     cx: &mut Context<RootView>,
 ) -> impl IntoElement {
+    let title: SharedString = title.into();
     let mut row = div().flex().items_center().justify_between().pb_3().child(
         div()
             .text_lg()
             .font_semibold()
             .text_color(cx.theme().foreground)
-            .child(SharedString::from(title)),
+            .child(title),
     );
     if let Some((label, command)) = action {
         row = row.child(
