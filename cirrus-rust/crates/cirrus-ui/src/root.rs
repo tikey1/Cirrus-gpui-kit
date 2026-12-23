@@ -90,7 +90,7 @@ impl RootView {
             window,
             |this, input, event, _window, cx| {
                 if matches!(event, InputEvent::Change | InputEvent::PressEnter { .. }) {
-                    let keyword = input.read(cx).value(cx).to_string();
+                    let keyword = input.read(cx).value().to_string();
                     this.send(Command::Search(keyword), cx);
                 }
             },
@@ -103,7 +103,7 @@ impl RootView {
             window,
             |this, input, event, _window, cx| {
                 if let InputEvent::PressEnter { .. } = event {
-                    let path = input.read(cx).value(cx).to_string();
+                    let path = input.read(cx).value().to_string();
                     this.send(Command::AddLocalDir { path }, cx);
                 }
             },

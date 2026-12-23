@@ -429,11 +429,15 @@ fn settings_page(
 ) -> gpui_kit::AnyElement {
     let locale = &state.locale;
     let theme = cx.theme();
+    // Copy the palette entries needed below so the `cx.theme()` borrow ends
+    // before `local_settings_section(state, view, cx)` takes `&mut cx`.
+    let fg = theme.foreground;
+    let muted_fg = theme.muted_foreground;
     let card = |title: &'static str| {
         div()
             .text_sm()
             .font_semibold()
-            .text_color(theme.foreground)
+            .text_color(fg)
             .pb_2()
             .child(tr(locale, title))
     };
@@ -566,21 +570,26 @@ fn settings_page(
     column = column.child(local_settings_section(state, view, cx));
 
     // Account.
-    let mut account = div().flex().items_center().gap_3().child(
+    let mut account =
         div()
-            .text_sm()
-            .text_color(theme.muted_foreground)
-            .child(if state.data.logged_in {
-                state
-                    .data
-                    .user
-                    .as_ref()
-                    .map(|u| u.name.clone())
-                    .unwrap_or_else(|| tr(locale, "settings.notLoggedIn").to_string())
-            } else {
-                tr(locale, "settings.notLoggedIn").to_string()
-            }),
-    );
+            .flex()
+            .items_center()
+            .gap_3()
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(muted_fg)
+                    .child(if state.data.logged_in {
+                        state
+                            .data
+                            .user
+                            .as_ref()
+                            .map(|u| u.name.clone())
+                            .unwrap_or_else(|| tr(locale, "settings.notLoggedIn").to_string())
+                    } else {
+                        tr(locale, "settings.notLoggedIn").to_string()
+                    }),
+            );
     if state.data.logged_in {
         account = account.child(
             Button::new("settings-logout")
@@ -620,7 +629,7 @@ fn settings_page(
             .child(
                 div()
                     .text_xs()
-                    .text_color(theme.muted_foreground)
+                    .text_color(muted_fg)
                     .child(tr(locale, "about.reference")),
             )
             .child(icon_button(

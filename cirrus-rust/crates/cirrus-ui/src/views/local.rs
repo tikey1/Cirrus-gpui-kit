@@ -18,8 +18,8 @@ use gpui_kit::{
         input::Input,
         v_virtual_list, ActiveTheme, Icon, Sizable,
     },
-    div, px, Context, ElementId, IntoElement, ParentElement, Pixels, SharedString, Size,
-    StatefulInteractiveElement, Styled,
+    div, px, Context, ElementId, InteractiveElement, IntoElement, ParentElement, Pixels,
+    SharedString, Size, StatefulInteractiveElement, Styled,
 };
 
 use crate::i18n::tr;
@@ -333,7 +333,7 @@ pub fn local_settings_section(
                     .secondary()
                     .small()
                     .on_click(cx.listener(|this, _, _, cx| {
-                        let path = this.local_dir_input.read(cx).value(cx).to_string();
+                        let path = this.local_dir_input.read(cx).value().to_string();
                         this.send(Command::AddLocalDir { path }, cx);
                     })),
             )

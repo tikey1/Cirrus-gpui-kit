@@ -80,11 +80,11 @@ pub struct CachedLibrary {
 
 /// One audio file found during the lightweight enumeration pass.
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct AudioEntry {
+pub struct AudioEntry {
     /// Display path (verbatim prefix stripped).
-    path: String,
-    size_bytes: u64,
-    mtime_secs: u64,
+    pub path: String,
+    pub size_bytes: u64,
+    pub mtime_secs: u64,
 }
 
 /// Full scan: walk, dedup, parse names, sort, digest. No cache interaction.
