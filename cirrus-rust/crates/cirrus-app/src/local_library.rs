@@ -20,7 +20,7 @@
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 
@@ -92,7 +92,7 @@ pub fn scan(dirs: &[PathBuf], limit: usize) -> ScanResult {
     let start = Instant::now();
     let (entries, limit_hit) = collect(dirs, limit);
     let digest = digest(dirs, &entries);
-    let tracks = entries.iter().map(entry_to_track).collect();
+    let tracks: Vec<_> = entries.iter().map(entry_to_track).collect();
     ScanResult {
         scanned_files: tracks.len(),
         tracks,
@@ -209,6 +209,7 @@ fn collect_dir(
             let canonical = std::fs::canonicalize(&path)
                 .map(|p| p.to_string_lossy().into_owned())
                 .unwrap_or_else(|_| path.to_string_lossy().into_owned());
+            let display = display_path(&canonical);
             // Dedup key keeps the full canonical (possibly verbatim) string.
             if !seen.insert(canonical) {
                 continue;
@@ -220,7 +221,7 @@ fn collect_dir(
                 .map(|age| age.as_secs())
                 .unwrap_or(0);
             out.push(AudioEntry {
-                path: display_path(&canonical),
+                path: display,
                 size_bytes: meta.len(),
                 mtime_secs,
             });
@@ -301,7 +302,7 @@ fn display_path(canonical: &str) -> String {
 #[cfg(windows)]
 fn is_hidden_dir(meta: &std::fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
-    meta.attributes() & 0x2 != 0
+    meta.file_attributes() & 0x2 != 0
 }
 
 #[cfg(not(windows))]

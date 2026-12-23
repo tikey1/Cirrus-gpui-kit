@@ -914,7 +914,7 @@ impl Core {
         }
         let candidate = PathBuf::from(trimmed);
         let canonical = std::fs::canonicalize(&candidate)
-            .map(local_library::strip_verbatim)
+            .map(|p| local_library::strip_verbatim(&p))
             .unwrap_or(candidate);
         if std::fs::read_dir(&canonical).is_err() {
             self.toast("目录不存在或无法访问");

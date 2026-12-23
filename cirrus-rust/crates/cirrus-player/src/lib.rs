@@ -213,7 +213,7 @@ impl Player {
 pub fn probe_duration_ms(path: &std::path::Path) -> u64 {
     use std::fs::File;
 
-    use symphonia::core::formats::{FormatOptions, FormatReader};
+    use symphonia::core::formats::FormatOptions;
     use symphonia::core::io::MediaSourceStream;
     use symphonia::core::meta::MetadataOptions;
     use symphonia::core::probe::Hint;
