@@ -64,9 +64,9 @@ pub fn login_modal(
     body = body
         .child(div().text_sm().text_color(theme.muted_foreground).child(
             if state.qr_status.is_empty() {
-                tr(locale, "login.scan")
+                tr(locale, "login.scan").to_string()
             } else {
-                state.qr_status.as_str()
+                state.qr_status.clone()
             },
         ))
         .child(

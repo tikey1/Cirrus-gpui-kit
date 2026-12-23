@@ -13,7 +13,8 @@ use gpui_kit::{
         tab::{Tab, TabBar},
         ActiveTheme, Sizable,
     },
-    div, px, Context, ElementId, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    div, px, Context, ElementId, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled,
 };
 
 use crate::i18n::tr;

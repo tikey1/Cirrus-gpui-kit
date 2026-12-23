@@ -99,7 +99,7 @@ pub fn section_header(
             .text_lg()
             .font_semibold()
             .text_color(cx.theme().foreground)
-            .child(title),
+            .child(SharedString::from(title)),
     );
     if let Some((label, command)) = action {
         row = row.child(

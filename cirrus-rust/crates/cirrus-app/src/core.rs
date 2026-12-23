@@ -1033,6 +1033,7 @@ fn cache_audio(url: &str, track_id: u64, quality: AudioQuality) -> cirrus_net::R
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::CoreMailbox;
 
     struct RecordingPort {
         messages: std::sync::Mutex<Vec<UiMessage>>,

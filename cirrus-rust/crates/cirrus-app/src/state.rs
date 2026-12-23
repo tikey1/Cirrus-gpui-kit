@@ -126,6 +126,7 @@ impl AppState {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
 
     #[test]
     fn snapshot_preserves_cover_cache() {
