@@ -565,10 +565,10 @@ fn settings_page(state: &AppState, cx: &mut Context<RootView>) -> gpui_kit::AnyE
                     .data
                     .user
                     .as_ref()
-                    .map(|u| u.name.as_str())
-                    .unwrap_or(tr(locale, "settings.notLoggedIn"))
+                    .map(|u| u.name.clone())
+                    .unwrap_or_else(|| tr(locale, "settings.notLoggedIn").to_string())
             } else {
-                tr(locale, "settings.notLoggedIn")
+                tr(locale, "settings.notLoggedIn").to_string()
             }),
     );
     if state.data.logged_in {

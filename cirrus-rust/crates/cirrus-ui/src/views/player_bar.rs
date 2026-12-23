@@ -20,7 +20,7 @@ use crate::views::common::{cover_box, format_duration, icon_button, placeholder_
 /// Renders the floating player bar anchored above the bottom edge.
 pub fn player_bar(
     state: &AppState,
-    drawer_tab: &str,
+    _drawer_tab: &str,
     view: &RootView,
     cx: &mut Context<RootView>,
 ) -> impl IntoElement {
@@ -39,7 +39,7 @@ pub fn player_bar(
         RepeatMode::Shuffle => IconName::Shuffle,
     };
 
-    let mut bar = div()
+    let bar = div()
         .flex()
         .items_center()
         .gap_4()
